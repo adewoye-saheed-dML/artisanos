@@ -186,28 +186,39 @@ class MeView(APIView):
                 )
 
         user = request.user
-        user.state = state
-        user.lga = lga
-        user.ward = ward
-        user.polling_unit = pu
+        update_fields = ["updated_at"]
+        if "full_name" in data and data["full_name"].strip():
+            user.full_name = data["full_name"].strip()
+            update_fields.append("full_name")
+        if "phone" in data:
+            user.phone = data["phone"].strip()
+            update_fields.append("phone")
+
+        location_keys = {
+            "state",
+            "lga",
+            "ward",
+            "polling_unit",
+            "ward_name",
+            "polling_unit_name",
+        }
+        if any(k in request.data for k in location_keys):
+            user.state = state
+            user.lga = lga
+            user.ward = ward
+            user.polling_unit = pu
+            update_fields.extend(["state", "lga", "ward", "polling_unit"])
+
         if "landmark" in data:
             user.landmark = data["landmark"].strip()
+            update_fields.append("landmark")
         if "latitude" in data:
             user.latitude = data["latitude"]
+            update_fields.append("latitude")
         if "longitude" in data:
             user.longitude = data["longitude"]
-        user.save(
-            update_fields=[
-                "state",
-                "lga",
-                "ward",
-                "polling_unit",
-                "landmark",
-                "latitude",
-                "longitude",
-                "updated_at",
-            ]
-        )
+            update_fields.append("longitude")
+        user.save(update_fields=update_fields)
         return Response({"user": UserSerializer(user).data})
 
 

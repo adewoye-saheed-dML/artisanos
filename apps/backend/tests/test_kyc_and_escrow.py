@@ -21,7 +21,8 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
     pu = PollingUnit.objects.get(pu_code="LA/11/01/001")
     pub = APIClient()
 
-    # 1. Missing NIN rejected on artisan registration
+    # 1. Artisan can sign up peacefully without NIN at initial registration;
+    #    workspace is created as 'unsubmitted' and storefront stays unpublished until KYC is completed later.
     no_nin = pub.post(
         reverse("auth-register"),
         {
@@ -34,8 +35,28 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
         },
         format="json",
     )
-    assert no_nin.status_code == 400
-    assert "nin" in no_nin.data
+    assert no_nin.status_code == 201
+    unverified_org = no_nin.data["user"]["memberships"][0]["organization"]
+    assert unverified_org["verification_status"] == "unsubmitted"
+    assert unverified_org["is_verified"] is False
+    assert pub.get(reverse("public-storefront-detail", args=[unverified_org["slug"]])).status_code == 404
+
+    # 1b. If NIN is supplied at signup, an invalid NIN format is still strictly rejected
+    bad_nin = pub.post(
+        reverse("auth-register"),
+        {
+            "email": "badnin@test.ng",
+            "password": "StrongPassword123!",
+            "full_name": "Bad NIN Artisan",
+            "phone": "+2348011112229",
+            "organization_name": "Bad NIN Electric",
+            "organization_category": "electrician",
+            "nin": "12345",
+        },
+        format="json",
+    )
+    assert bad_nin.status_code == 400
+    assert "nin" in bad_nin.data
 
     # 2. Invalid CAC format rejected
     bad_cac = pub.post(

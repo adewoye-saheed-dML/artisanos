@@ -4,9 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Calendar,
+  CheckCircle2,
   ClipboardList,
+  MapPin,
   PackageCheck,
   Ruler,
+  ShieldCheck,
   Users,
   Wallet,
 } from "lucide-react";
@@ -31,6 +34,14 @@ export default function DashboardPage() {
   });
 
   const currency = data?.organization.currency || activeOrganization?.currency || "NGN";
+  const hasLocationPinned = !!(
+    activeOrganization?.state ||
+    activeOrganization?.lga ||
+    activeOrganization?.ward ||
+    activeOrganization?.polling_unit
+  );
+  const kycStatus = activeOrganization?.verification_status || "unsubmitted";
+  const isKycComplete = activeOrganization?.is_verified || kycStatus === "approved";
 
   return (
     <AppShell>
@@ -70,6 +81,106 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Non-blocking "Continue Later" Profile & Storefront Setup Checklist */}
+        {activeOrganization && (!hasLocationPinned || !isKycComplete) && (
+          <Card className="border-brand-200 bg-white">
+            <CardContent className="space-y-4 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-brand-700">
+                    Finish at Your Own Pace
+                  </div>
+                  <h2 className="mt-0.5 text-base font-extrabold text-plum">
+                    Your workspace is active — complete public storefront setup whenever you&apos;re ready
+                  </h2>
+                  <p className="text-xs text-ink-soft">
+                    You can already manage customers, measurements, and orders right now. Complete
+                    these optional steps anytime to appear in neighborhood searches and unlock Escrow payouts:
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div
+                  className={`flex items-start justify-between gap-3 rounded-mezer-sm border p-3.5 ${
+                    hasLocationPinned
+                      ? "border-emerald-200 bg-emerald-50/60"
+                      : "border-line bg-surface"
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    {hasLocationPinned ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+                    )}
+                    <div>
+                      <div className="text-xs font-bold text-plum">
+                        {hasLocationPinned
+                          ? `Workshop Location Pinned (${activeOrganization.ward_name || activeOrganization.lga_name || activeOrganization.state_name})`
+                          : "1. Pin your workshop neighborhood"}
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-ink-soft">
+                        {hasLocationPinned
+                          ? "Nearby clients in your area can match with your location."
+                          : "Add your State, LGA, and neighborhood so nearby clients can find you."}
+                      </p>
+                    </div>
+                  </div>
+                  <Link href="/settings" className="shrink-0">
+                    <Button size="sm" variant={hasLocationPinned ? "ghost" : "outline"}>
+                      {hasLocationPinned ? "Edit" : "Pin location"}
+                    </Button>
+                  </Link>
+                </div>
+
+                <div
+                  className={`flex items-start justify-between gap-3 rounded-mezer-sm border p-3.5 ${
+                    isKycComplete
+                      ? "border-emerald-200 bg-emerald-50/60"
+                      : kycStatus === "pending_review"
+                        ? "border-amber-200 bg-amber-50/60"
+                        : "border-line bg-surface"
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    {isKycComplete ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+                    )}
+                    <div>
+                      <div className="text-xs font-bold text-plum">
+                        {isKycComplete
+                          ? "2. Identity & Storefront Verified"
+                          : kycStatus === "pending_review"
+                            ? "2. KYC Submitted (Under Review)"
+                            : "2. Verify NIN / CAC & Payout Bank"}
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-ink-soft">
+                        {isKycComplete
+                          ? "Your public storefront and escrow badge are live."
+                          : kycStatus === "pending_review"
+                            ? "Upload supporting ID documents if you haven't yet to speed up approval."
+                            : "Complete verification whenever you are ready to publish your public storefront."}
+                      </p>
+                    </div>
+                  </div>
+                  <Link href="/verification" className="shrink-0">
+                    <Button size="sm" variant={isKycComplete ? "ghost" : "primary"}>
+                      {isKycComplete
+                        ? "View"
+                        : kycStatus === "pending_review"
+                          ? "Documents"
+                          : "Verify now"}
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {isLoading && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

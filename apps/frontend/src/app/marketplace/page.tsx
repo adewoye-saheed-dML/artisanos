@@ -47,8 +47,9 @@ import type {
 
 function MarketplaceContent() {
   const searchParams = useSearchParams();
-  const { user, activeOrganization } = useAuth();
+  const { user, activeOrganization, refreshUser } = useAuth();
   const didHydrateProfileLocation = useRef(false);
+  const [savedLocationNotice, setSavedLocationNotice] = useState("");
 
   const initialTab =
     searchParams.get("tab") === "goods"
@@ -108,6 +109,33 @@ function MarketplaceContent() {
   const [calloutMessage, setCalloutMessage] = useState("");
   const [calloutError, setCalloutError] = useState("");
   const [calloutSuccess, setCalloutSuccess] = useState(false);
+
+  // Pre-fill signed-in patron's name and phone when opening call-out modal
+  useEffect(() => {
+    if (calloutTarget && user) {
+      if (!buyerName && user.full_name) setBuyerName(user.full_name);
+      if (!buyerPhone && user.phone) setBuyerPhone(user.phone);
+      if (!customerAddress && user.landmark) setCustomerAddress(user.landmark);
+    }
+  }, [calloutTarget, user, buyerName, buyerPhone, customerAddress]);
+
+  const saveUserDefaultLocationMutation = useMutation({
+    mutationFn: () =>
+      apiRequest("/auth/me/", {
+        method: "PATCH",
+        skipOrgHeader: true,
+        body: JSON.stringify({
+          state: location.stateId || null,
+          lga: location.lgaId || null,
+          ward: location.wardId || null,
+          polling_unit: location.pollingUnitId || null,
+        }),
+      }),
+    onSuccess: async () => {
+      await refreshUser();
+      setSavedLocationNotice("Your default neighborhood has been saved to your account.");
+    },
+  });
 
   const buildLocationQuery = () => {
     const params = new URLSearchParams();
@@ -360,11 +388,38 @@ function MarketplaceContent() {
                 </div>
                 <NigeriaLocationPicker
                   value={location}
-                  onChange={setLocation}
+                  onChange={(next) => {
+                    setSavedLocationNotice("");
+                    setLocation(next);
+                  }}
                   compact
                   allowCreateNew
                   idPrefix="mkt-loc"
                 />
+                {user && hasLocationFilter && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2.5 text-xs">
+                    <span className="text-ink-soft">
+                      {savedLocationNotice ? (
+                        <span className="font-semibold text-emerald-700">{savedLocationNotice}</span>
+                      ) : !user.ward && !user.lga && !user.state ? (
+                        "Signed up quickly without a location? Save this area as your default neighborhood."
+                      ) : (
+                        "Want to update your account's saved neighborhood to this selection?"
+                      )}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={saveUserDefaultLocationMutation.isPending}
+                      onClick={() => saveUserDefaultLocationMutation.mutate()}
+                    >
+                      {saveUserDefaultLocationMutation.isPending
+                        ? "Saving..."
+                        : "Save as my default area"}
+                    </Button>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
