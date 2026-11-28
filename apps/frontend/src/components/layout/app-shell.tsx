@@ -184,9 +184,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                   />
                 </div>
               </div>
-              <Button type="submit" className="w-full" disabled={creatingOrg}>
-                {creatingOrg ? "Creating workspace..." : "Create workspace"}
-              </Button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Link href="/marketplace" className="w-full sm:w-auto">
+                  <Button type="button" variant="outline" className="w-full">
+                    Back to Marketplace
+                  </Button>
+                </Link>
+                <Button type="submit" className="w-full sm:flex-1" disabled={creatingOrg}>
+                  {creatingOrg ? "Creating workspace..." : "Create workspace"}
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>

@@ -3,11 +3,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  ArrowRight,
+  BadgeCheck,
   CheckCircle2,
   ClipboardCopy,
   KeyRound,
   Lock,
+  LogIn,
+  LogOut,
+  Scale,
   ShieldCheck,
+  Store,
+  UserCheck,
+  Wallet,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +31,303 @@ import { apiRequest } from "@/lib/api-client";
 import { formatCurrency, formatDateTime, formatStatusLabel } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import type { EscrowFundResponse, EscrowTransaction } from "@/types/api";
+
+const ESCROW_STEPS = [
+  {
+    step: "01",
+    title: "Agree on Scope & Amount",
+    description:
+      "Choose any verified artisan on the Marketplace, agree on the job details or item price, and open an Escrow contract.",
+    icon: BadgeCheck,
+  },
+  {
+    step: "02",
+    title: "Fund Protected Escrow",
+    description:
+      "Pay securely into ArtisanOS Escrow. Your money is locked safely while you receive a private 6-digit Completion PIN.",
+    icon: Lock,
+  },
+  {
+    step: "03",
+    title: "Artisan Completes the Job",
+    description:
+      "Seeing that funds are secured, the artisan performs the work or delivers your custom order and marks it ready for inspection.",
+    icon: Wrench,
+  },
+  {
+    step: "04",
+    title: "Inspect & Release with PIN",
+    description:
+      "Once satisfied, enter your 6-digit Completion PIN to release payout instantly — or freeze funds if there is an issue.",
+    icon: KeyRound,
+  },
+];
+
+function PublicEscrowOverview() {
+  return (
+    <div className="min-h-screen bg-paper text-ink">
+      {/* Consistent Top Navigation */}
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-lg">
+        <div className="mx-auto flex min-h-[64px] max-w-[1180px] items-center justify-between gap-2 px-4 sm:min-h-[70px] sm:px-5">
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-brand sm:h-9 sm:w-9">
+              <Wrench className="h-4 w-4" />
+            </div>
+            <span className="truncate text-sm font-extrabold tracking-tight text-plum sm:text-base">
+              ArtisanOS <span className="hidden sm:inline">Escrow</span>
+            </span>
+          </Link>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <Link href="/marketplace" className="hidden sm:inline-block">
+              <Button variant="ghost" size="sm">
+                Marketplace
+              </Button>
+            </Link>
+            <Link href="/login?next=/escrow">
+              <Button variant="outline" size="sm" className="px-3 sm:px-4">
+                Sign in
+              </Button>
+            </Link>
+            <Link href="/register">
+              <Button size="sm" className="px-3 sm:px-4">
+                Get started
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Organized Hero Section */}
+      <section className="mezer-hero-bg relative overflow-hidden border-b border-line-soft py-10 sm:py-16">
+        <div
+          aria-hidden="true"
+          className="mezer-hero-glow pointer-events-none absolute -right-24 -top-24 h-[460px] w-[460px] rounded-full"
+        />
+        <div className="relative mx-auto max-w-[1180px] px-4 sm:px-5">
+          <div className="overflow-hidden rounded-mezer-lg bg-plum px-6 py-8 text-white shadow-card sm:px-10 sm:py-12">
+            <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+              <div className="space-y-4">
+                <div className="mezer-eyebrow-light">
+                  <Lock className="h-3.5 w-3.5 text-brand-300" />
+                  Customer &amp; Artisan Payment Protection
+                </div>
+                <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+                  Hire with peace of mind. Release payment only when work is done.
+                </h1>
+                <p className="max-w-2xl text-sm leading-relaxed text-plum-soft sm:text-base">
+                  ArtisanOS Escrow protects clients from unfinished jobs and guarantees verified
+                  artisans that customer funds are locked and ready before they begin work.
+                </p>
+                <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
+                  <Link href="/register" className="w-full sm:w-auto">
+                    <Button size="lg" className="w-full sm:w-auto">
+                      Create free account
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                  <Link href="/login?next=/escrow" className="w-full sm:w-auto">
+                    <Button variant="light" size="lg" className="w-full sm:w-auto">
+                      <LogIn className="h-4 w-4" />
+                      Sign in to view your escrows
+                    </Button>
+                  </Link>
+                  <Link href="/marketplace" className="w-full sm:w-auto">
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      className="w-full border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white sm:w-auto"
+                    >
+                      Browse verified artisans
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Sample PIN Protection Preview Card */}
+              <div className="rounded-mezer-md border border-white/15 bg-white/[0.07] p-5 backdrop-blur-sm">
+                <div className="flex items-center justify-between text-xs font-bold text-[#ffdce6]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <KeyRound className="h-4 w-4 text-brand-300" />
+                    6-Digit Completion PIN Control
+                  </span>
+                  <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-200">
+                    Protected
+                  </span>
+                </div>
+                <div className="mt-4 rounded-xl bg-plum/80 p-4 text-center ring-1 ring-white/10">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-plum-soft">
+                    Private Buyer Release Code
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-extrabold tracking-[0.3em] text-white">
+                    • • • • • •
+                  </div>
+                </div>
+                <ul className="mt-4 space-y-2 text-xs text-plum-soft">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    Artisans cannot release funds to themselves
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    Optional 0%, 20%, or 30% materials mobilization split
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    One-click dispute freeze with admin arbitration
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content: How Escrow Works + Dual Role Protections */}
+      <main className="mx-auto max-w-[1180px] space-y-12 px-4 py-10 sm:px-5 sm:py-14">
+        <section className="space-y-6">
+          <div className="max-w-2xl">
+            <div className="mezer-eyebrow">Step-by-Step Flow</div>
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-plum sm:text-3xl">
+              How ArtisanOS Escrow Works
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Simple, transparent milestone protection from booking to final inspection.
+            </p>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {ESCROW_STEPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card key={item.step} className="flex flex-col justify-between">
+                  <CardContent className="space-y-3 p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-extrabold text-brand-700">
+                        STEP {item.step}
+                      </span>
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-blush text-brand-700">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                    </div>
+                    <h3 className="text-base font-extrabold text-plum">{item.title}</h3>
+                    <p className="text-xs leading-relaxed text-ink-soft">{item.description}</p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Organized Two-Column Breakdown for Clients & Artisans */}
+        <section className="grid gap-6 lg:grid-cols-2">
+          <Card className="rounded-mezer-lg">
+            <CardHeader>
+              <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-800">
+                <UserCheck className="h-3.5 w-3.5" />
+                For Clients &amp; Patrons
+              </div>
+              <h3 className="pt-2 text-xl font-extrabold text-plum">
+                Never lose money to uncompleted work
+              </h3>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-ink-soft">
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  <strong className="text-plum">Verified Artisans Only:</strong> Escrow contracts
+                  are enabled exclusively for artisans whose NIN/CAC identity has been approved.
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  <strong className="text-plum">You Hold the Release Key:</strong> Funds stay locked
+                  until you inspect the job and submit your 6-digit Completion PIN.
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Scale className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  <strong className="text-plum">Dispute &amp; Refund Protection:</strong> If an
+                  artisan fails to show up or deliver as agreed, freeze the escrow in one click for
+                  Platform Admin refund review.
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-mezer-lg">
+            <CardHeader>
+              <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-blush px-3 py-1 text-xs font-extrabold text-brand-700">
+                <Store className="h-3.5 w-3.5" />
+                For Artisans &amp; Workshops
+              </div>
+              <h3 className="pt-2 text-xl font-extrabold text-plum">
+                Work for serious, pre-funded clients
+              </h3>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-ink-soft">
+              <div className="flex items-start gap-2.5">
+                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+                <span>
+                  <strong className="text-plum">Guaranteed Job Funds Upfront:</strong> Know the
+                  client&apos;s payment is already deposited and verified before travelling to site
+                  or cutting materials.
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+                <span>
+                  <strong className="text-plum">Sign Up Now, Verify Anytime:</strong> Create your
+                  artisan workspace in seconds and complete NIN/CAC verification whenever you are
+                  ready to accept Escrow jobs.
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+                <span>
+                  <strong className="text-plum">Audited Ledger &amp; Fast Settlement:</strong> Every
+                  funding, completion note, and payout release is recorded transparently on your
+                  dashboard.
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Bottom CTA Card */}
+        <Card className="rounded-mezer-lg border-brand-200 bg-surface-blush">
+          <CardContent className="flex flex-col items-center justify-between gap-4 p-6 text-center sm:flex-row sm:p-8 sm:text-left">
+            <div>
+              <h3 className="text-lg font-extrabold text-plum sm:text-xl">
+                Ready to open or manage an Escrow contract?
+              </h3>
+              <p className="mt-1 text-sm text-ink-soft">
+                Sign in to access your active escrows and Completion PINs, or create a free account
+                in seconds.
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+              <Link href="/login?next=/escrow" className="w-full sm:w-auto">
+                <Button variant="outline" className="w-full bg-white sm:w-auto">
+                  Sign in
+                </Button>
+              </Link>
+              <Link href="/register" className="w-full sm:w-auto">
+                <Button className="w-full sm:w-auto">
+                  Create account
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}
 
 function EscrowContent() {
   const { user, activeOrganization } = useAuth();
@@ -597,24 +902,43 @@ function EscrowContent() {
 }
 
 export default function EscrowPage() {
-  const { user, activeOrganization, isLoading } = useAuth();
+  const { user, activeOrganization, isLoading, logout } = useAuth();
   const router = useRouter();
 
-  useEffect(() => {
-    if (!isLoading && !user) {
-      router.replace("/login");
-    }
-  }, [isLoading, user, router]);
-
-  if (isLoading || !user) {
+  // Structured loading shell instead of unstyled blank text
+  if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper text-sm text-ink-soft">
-        Loading Escrow Protection...
+      <div className="min-h-screen bg-paper text-ink">
+        <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-lg">
+          <div className="mx-auto flex min-h-[64px] max-w-[1180px] items-center justify-between gap-2 px-4 sm:min-h-[70px] sm:px-5">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-brand sm:h-9 sm:w-9">
+                <Wrench className="h-4 w-4" />
+              </div>
+              <span className="text-sm font-extrabold tracking-tight text-plum sm:text-base">
+                ArtisanOS Escrow
+              </span>
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto max-w-[1180px] space-y-6 px-4 py-8 sm:px-5">
+          <Card className="h-44 animate-pulse bg-surface" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card className="h-28 animate-pulse bg-surface" />
+            <Card className="h-28 animate-pulse bg-surface" />
+            <Card className="h-28 animate-pulse bg-surface" />
+          </div>
+        </main>
       </div>
     );
   }
 
-  // Artisans with an active workspace view Escrow inside AppShell; Customers get a clean standalone shell!
+  // Unauthenticated visitors get the organized Public Escrow Protection overview!
+  if (!user) {
+    return <PublicEscrowOverview />;
+  }
+
+  // Artisans with an active workspace view Escrow inside AppShell
   if (activeOrganization) {
     return (
       <AppShell>
@@ -623,6 +947,7 @@ export default function EscrowPage() {
     );
   }
 
+  // Signed-in Clients / Patrons get a clean standalone header + Escrow dashboard
   return (
     <div className="min-h-screen bg-surface text-ink">
       <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-lg">
@@ -635,15 +960,32 @@ export default function EscrowPage() {
               ArtisanOS Escrow
             </span>
           </Link>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link href="/marketplace">
               <Button variant="outline" size="sm">
-                Nearby Artisans
+                Marketplace
               </Button>
             </Link>
-            <span className="hidden text-xs font-semibold text-plum sm:inline">
+            <Link href="/register" className="hidden sm:inline-block">
+              <Button variant="ghost" size="sm">
+                <Store className="h-3.5 w-3.5 text-brand-700" />
+                Become an Artisan
+              </Button>
+            </Link>
+            <span className="hidden rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-plum md:inline-block">
               {user.full_name}
             </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                await logout();
+                router.push("/");
+              }}
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sign out</span>
+            </Button>
           </div>
         </div>
       </header>

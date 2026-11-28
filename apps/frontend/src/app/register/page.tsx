@@ -31,13 +31,13 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { apiRequest } from "@/lib/api-client";
 import { ARTISAN_CATEGORIES, ORG_CATEGORY_VALUES } from "@/lib/artisans";
 import { useAuth } from "@/providers/auth-provider";
-import type { MarketplaceStorefrontCard, User } from "@/types/api";
+import type { MarketplaceStorefrontCard, Organization, User } from "@/types/api";
 
 const registerSchema = z.object({
   full_name: z.string().min(2, "Full name is required."),
   email: z.string().email("Enter a valid email address."),
   phone: z.string().optional(),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  password: z.string().optional(),
   organization_name: z.string().optional(),
   organization_category: z.enum(ORG_CATEGORY_VALUES),
   currency: z.string().length(3, "Use a 3-letter currency code (e.g. NGN, USD)."),
@@ -94,19 +94,31 @@ export default function RegisterPage() {
   });
 
   useEffect(() => {
-    if (user) {
-      if (user.memberships.length > 0) {
-        router.replace("/dashboard");
-      } else {
-        const params = new URLSearchParams();
-        if (user.state) params.set("state", user.state);
-        if (user.lga) params.set("lga", user.lga);
-        if (user.ward) params.set("ward", user.ward);
-        if (user.polling_unit) params.set("polling_unit", user.polling_unit);
-        router.replace(`/marketplace${params.toString() ? `?${params.toString()}` : ""}`);
-      }
+    if (user && user.memberships.length > 0) {
+      router.replace("/dashboard");
     }
   }, [user, router]);
+
+  useEffect(() => {
+    if (user && user.memberships.length === 0) {
+      setAccountType("artisan");
+      setValue("full_name", user.full_name || "");
+      setValue("email", user.email || "");
+      setValue("phone", user.phone || "");
+      if (user.state || user.lga || user.ward || user.polling_unit) {
+        setLocation((prev) =>
+          prev.stateId
+            ? prev
+            : {
+                stateId: user.state || "",
+                lgaId: user.lga || "",
+                wardId: user.ward || "",
+                pollingUnitId: user.polling_unit || "",
+              }
+        );
+      }
+    }
+  }, [user, setValue]);
 
   const hasLocation = !!(
     location.stateId ||
@@ -142,11 +154,17 @@ export default function RegisterPage() {
   async function onSubmit(values: RegisterValues) {
     setServerError("");
 
+    const isUpgradingExistingUser = !!user && user.memberships.length === 0;
+    if (!isUpgradingExistingUser && (!values.password || values.password.length < 8)) {
+      setServerError("Password must be at least 8 characters.");
+      return;
+    }
+
     const cleanNin = (values.nin || "").replace(/[\s-]+/g, "");
     const cleanCac = (values.cac_number || "").replace(/[\s-]+/g, "").toUpperCase();
     const cleanNuban = (values.bank_account_number || "").replace(/[\s-]+/g, "");
 
-    if (accountType === "artisan") {
+    if (accountType === "artisan" || isUpgradingExistingUser) {
       if (!values.organization_name || values.organization_name.trim().length < 2) {
         setServerError("Please enter your business or workshop name (at least 2 characters).");
         return;
@@ -171,6 +189,52 @@ export default function RegisterPage() {
       .filter(Boolean);
 
     try {
+      if (isUpgradingExistingUser) {
+        const org = await apiRequest<Organization>("/organizations/", {
+          method: "POST",
+          skipOrgHeader: true,
+          body: JSON.stringify({
+            name: values.organization_name?.trim(),
+            category: values.organization_category,
+            email: user.email,
+            phone: (values.phone || user.phone || "").trim(),
+            country: "Nigeria",
+            state: location.stateId || null,
+            lga: location.lgaId || null,
+            ward: location.wardId || null,
+            polling_unit: location.pollingUnitId || null,
+            landmark: values.landmark || "",
+            available_for_callout: values.available_for_callout ?? true,
+            callout_fee: values.callout_fee?.trim() ? values.callout_fee.trim() : null,
+            skills,
+            currency: values.currency.toUpperCase(),
+            preferred_unit: values.preferred_unit,
+          }),
+        });
+
+        if (cleanNin) {
+          await apiRequest(`/organizations/${org.id}/verification/`, {
+            method: "POST",
+            skipOrgHeader: true,
+            body: JSON.stringify({
+              nin: cleanNin,
+              government_id_type: values.government_id_type || "nin_slip",
+              cac_number: cleanCac,
+              cac_business_name: values.cac_business_name || "",
+              guarantor_name: values.guarantor_name || "",
+              guarantor_phone: values.guarantor_phone || "",
+              bank_name: values.bank_name || "",
+              bank_account_number: cleanNuban,
+              bank_account_name: values.bank_account_name || "",
+            }),
+          });
+        }
+
+        await refreshUser();
+        router.push("/dashboard");
+        return;
+      }
+
       const payload: Record<string, unknown> = {
         full_name: values.full_name,
         email: values.email,
@@ -264,43 +328,49 @@ export default function RegisterPage() {
             Quick 30-Second Sign Up · Complete the Rest Anytime
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-plum">
-            {accountType === "artisan"
-              ? "Create your artisan account in seconds"
-              : "Create your account & patronize artisans"}
+            {user && user.memberships.length === 0
+              ? "Add your artisan business workspace"
+              : accountType === "artisan"
+                ? "Create your artisan account in seconds"
+                : "Create your account & patronize artisans"}
           </h1>
           <p className="text-sm text-ink-soft">
-            {accountType === "artisan"
-              ? "Start with just your basic info to enter your workspace immediately. You can pin your location and verify your NIN/CAC later at your own pace."
-              : "Sign up with just your basic details to start browsing and hiring trusted artisans. You can set your neighborhood anytime."}
+            {user && user.memberships.length === 0
+              ? `Signed in as ${user.full_name} (${user.email}). Enter your workshop name and trade below to launch your artisan workspace immediately.`
+              : accountType === "artisan"
+                ? "Start with just your basic info to enter your workspace immediately. You can pin your location and verify your NIN/CAC later at your own pace."
+                : "Sign up with just your basic details to start browsing and hiring trusted artisans. You can set your neighborhood anytime."}
           </p>
 
-          {/* Role Toggle: Artisan vs Customer */}
-          <div className="mx-auto mt-2 grid w-full max-w-md grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 sm:inline-flex sm:w-auto sm:max-w-none sm:rounded-full">
-            <button
-              type="button"
-              onClick={() => setAccountType("artisan")}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors sm:rounded-full sm:px-4 sm:py-1.5 ${
-                accountType === "artisan"
-                  ? "bg-plum text-white shadow-sm"
-                  : "text-ink-soft hover:text-plum"
-              }`}
-            >
-              <Store className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Artisan / Business</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAccountType("customer")}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors sm:rounded-full sm:px-4 sm:py-1.5 ${
-                accountType === "customer"
-                  ? "bg-plum text-white shadow-sm"
-                  : "text-ink-soft hover:text-plum"
-              }`}
-            >
-              <UserCheck className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Client / Patron</span>
-            </button>
-          </div>
+          {/* Role Toggle: Artisan vs Customer (only when not already signed in) */}
+          {!user && (
+            <div className="mx-auto mt-2 grid w-full max-w-md grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 sm:inline-flex sm:w-auto sm:max-w-none sm:rounded-full">
+              <button
+                type="button"
+                onClick={() => setAccountType("artisan")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors sm:rounded-full sm:px-4 sm:py-1.5 ${
+                  accountType === "artisan"
+                    ? "bg-plum text-white shadow-sm"
+                    : "text-ink-soft hover:text-plum"
+                }`}
+              >
+                <Store className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Artisan / Business</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAccountType("customer")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors sm:rounded-full sm:px-4 sm:py-1.5 ${
+                  accountType === "customer"
+                    ? "bg-plum text-white shadow-sm"
+                    : "text-ink-soft hover:text-plum"
+                }`}
+              >
+                <UserCheck className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Client / Patron</span>
+              </button>
+            </div>
+          )}
         </CardHeader>
 
         <CardContent>
@@ -311,62 +381,66 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* Essential Fields Only */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="reg-name">Your full name</Label>
-                <Input
-                  id="reg-name"
-                  autoComplete="name"
-                  placeholder="Adaobi Nwosu"
-                  {...register("full_name")}
-                />
-                {errors.full_name && (
-                  <p className="mt-1 text-xs text-red-600">{errors.full_name.message}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="reg-phone">Phone / WhatsApp (optional now)</Label>
-                <Input
-                  id="reg-phone"
-                  autoComplete="tel"
-                  placeholder="+2348012345678"
-                  {...register("phone")}
-                />
-                {errors.phone && (
-                  <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>
-                )}
-              </div>
-            </div>
+            {/* Essential Fields Only (hidden if user is already signed in and just adding a workspace) */}
+            {!user && (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="reg-name">Your full name</Label>
+                    <Input
+                      id="reg-name"
+                      autoComplete="name"
+                      placeholder="Adaobi Nwosu"
+                      {...register("full_name")}
+                    />
+                    {errors.full_name && (
+                      <p className="mt-1 text-xs text-red-600">{errors.full_name.message}</p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="reg-phone">Phone / WhatsApp (optional now)</Label>
+                    <Input
+                      id="reg-phone"
+                      autoComplete="tel"
+                      placeholder="+2348012345678"
+                      {...register("phone")}
+                    />
+                    {errors.phone && (
+                      <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>
+                    )}
+                  </div>
+                </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="reg-email">Email address</Label>
-                <Input
-                  id="reg-email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="ada@atelier.ng"
-                  {...register("email")}
-                />
-                {errors.email && (
-                  <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="reg-password">Password (8+ characters)</Label>
-                <Input
-                  id="reg-password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  {...register("password")}
-                />
-                {errors.password && (
-                  <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
-                )}
-              </div>
-            </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="reg-email">Email address</Label>
+                    <Input
+                      id="reg-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="ada@atelier.ng"
+                      {...register("email")}
+                    />
+                    {errors.email && (
+                      <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="reg-password">Password (8+ characters)</Label>
+                    <Input
+                      id="reg-password"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="••••••••"
+                      {...register("password")}
+                    />
+                    {errors.password && (
+                      <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Artisan Essential: Just Workshop Name & Primary Trade */}
             {accountType === "artisan" && (
@@ -629,19 +703,25 @@ export default function RegisterPage() {
 
             <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
               {isSubmitting
-                ? "Creating your account..."
-                : accountType === "artisan"
-                  ? "Create artisan account & enter workspace"
-                  : "Create account & explore artisans"}
+                ? user && user.memberships.length === 0
+                  ? "Creating your artisan workspace..."
+                  : "Creating your account..."
+                : user && user.memberships.length === 0
+                  ? "Create artisan workspace & open dashboard"
+                  : accountType === "artisan"
+                    ? "Create artisan account & enter workspace"
+                    : "Create account & explore artisans"}
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-sm text-ink-soft">
-            Already have an account?{" "}
-            <Link href="/login" className="font-semibold text-brand-700 hover:underline">
-              Sign in
-            </Link>
-          </p>
+          {!user && (
+            <p className="mt-5 text-center text-sm text-ink-soft">
+              Already have an account?{" "}
+              <Link href="/login" className="font-semibold text-brand-700 hover:underline">
+                Sign in
+              </Link>
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -7,6 +7,7 @@ import {
   Briefcase,
   CheckCircle2,
   Lock,
+  LogOut,
   MapPin,
   MessageCircle,
   Navigation,
@@ -47,7 +48,7 @@ import type {
 
 function MarketplaceContent() {
   const searchParams = useSearchParams();
-  const { user, activeOrganization, refreshUser } = useAuth();
+  const { user, activeOrganization, refreshUser, logout } = useAuth();
   const didHydrateProfileLocation = useRef(false);
   const [savedLocationNotice, setSavedLocationNotice] = useState("");
 
@@ -270,10 +271,28 @@ function MarketplaceContent() {
                     </Button>
                   </Link>
                 ) : (
-                  <span className="hidden rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-plum sm:inline-block">
-                    {user.full_name}
-                    {user.ward_name ? ` · ${user.ward_name}` : ""}
-                  </span>
+                  <>
+                    <Link href="/register">
+                      <Button variant="outline" size="sm" className="whitespace-nowrap px-2.5 sm:px-4">
+                        <Store className="h-3.5 w-3.5 text-brand-700" />
+                        <span className="hidden sm:inline">Become an Artisan</span>
+                        <span className="sm:hidden">Artisan</span>
+                      </Button>
+                    </Link>
+                    <span className="hidden rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-plum sm:inline-block">
+                      {user.full_name}
+                      {user.ward_name ? ` · ${user.ward_name}` : ""}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="px-2 sm:px-3"
+                      onClick={() => void logout()}
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span className="hidden md:inline">Sign out</span>
+                    </Button>
+                  </>
                 )}
               </>
             ) : (
@@ -638,14 +657,35 @@ function MarketplaceContent() {
                     Try unchecking &ldquo;Exact area only&rdquo; to expand to nearby neighborhoods in
                     the same LGA, or register your own artisan business here.
                   </p>
-                  <div className="mt-4 flex justify-center gap-2">
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
                     {exactOnly && (
                       <Button size="sm" variant="outline" onClick={() => setExactOnly(false)}>
                         Include nearby areas
                       </Button>
                     )}
-                    <Link href="/register">
-                      <Button size="sm">Register as an artisan</Button>
+                    {hasLocationFilter && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setExactOnly(false);
+                          setLocation({
+                            stateId: "",
+                            lgaId: "",
+                            wardId: "",
+                            pollingUnitId: "",
+                          });
+                        }}
+                      >
+                        Show all Nigeria artisans
+                      </Button>
+                    )}
+                    <Link href={user && user.memberships.length > 0 ? "/dashboard" : "/register"}>
+                      <Button size="sm">
+                        {user && user.memberships.length > 0
+                          ? "Open your artisan workspace"
+                          : "Register as an artisan"}
+                      </Button>
                     </Link>
                   </div>
                 </CardContent>

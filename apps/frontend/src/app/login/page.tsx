@@ -21,6 +21,15 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 
+function getSafeNextPath(): string | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("next");
+  if (raw && raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw;
+  }
+  return null;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
@@ -36,6 +45,11 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (user) {
+      const nextPath = getSafeNextPath();
+      if (nextPath) {
+        router.replace(nextPath);
+        return;
+      }
       if (user.memberships.length > 0) {
         router.replace("/dashboard");
       } else {
@@ -52,12 +66,25 @@ export default function LoginPage() {
   async function onSubmit(values: LoginValues) {
     setServerError("");
     try {
-      const res = await apiRequest<{ user: { memberships: unknown[]; state?: string | null; lga?: string | null; ward?: string | null; polling_unit?: string | null } }>("/auth/login/", {
+      const res = await apiRequest<{
+        user: {
+          memberships: unknown[];
+          state?: string | null;
+          lga?: string | null;
+          ward?: string | null;
+          polling_unit?: string | null;
+        };
+      }>("/auth/login/", {
         method: "POST",
         skipOrgHeader: true,
         body: JSON.stringify(values),
       });
       await refreshUser();
+      const nextPath = getSafeNextPath();
+      if (nextPath) {
+        router.push(nextPath);
+        return;
+      }
       if (res.user.memberships.length > 0) {
         router.push("/dashboard");
       } else {
@@ -86,16 +113,22 @@ export default function LoginPage() {
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to ArtisanOS
         </Link>
+        <Link
+          href="/marketplace"
+          className="text-xs font-semibold text-brand-700 hover:underline"
+        >
+          Browse Marketplace
+        </Link>
       </div>
       <Card className="relative w-full max-w-md rounded-mezer-lg">
         <CardHeader className="space-y-1.5 text-center">
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-brand">
             <Wrench className="h-5 w-5" />
           </div>
-          <div className="mezer-eyebrow justify-center">Artisan Workspace Access</div>
+          <div className="mezer-eyebrow justify-center">Artisans &amp; Clients</div>
           <h1 className="text-2xl font-extrabold tracking-tight text-plum">Sign in to ArtisanOS</h1>
           <p className="text-sm text-ink-soft">
-            Manage your storefront, work call-outs, customers, and orders.
+            Hire nearby artisans, manage protected escrow jobs, or run your workshop.
           </p>
         </CardHeader>
         <CardContent>
@@ -111,7 +144,7 @@ export default function LoginPage() {
                 id="login-email"
                 type="email"
                 autoComplete="email"
-                placeholder="you@atelier.com"
+                placeholder="you@example.com"
                 {...register("email")}
               />
               {errors.email && (
@@ -135,9 +168,9 @@ export default function LoginPage() {
             </Button>
           </form>
           <p className="mt-5 text-center text-sm text-ink-soft">
-            New artisan business?{" "}
+            New to ArtisanOS?{" "}
             <Link href="/register" className="font-semibold text-brand-700 hover:underline">
-              Create your workspace
+              Create your account
             </Link>
           </p>
         </CardContent>
