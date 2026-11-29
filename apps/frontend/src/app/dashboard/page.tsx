@@ -62,7 +62,7 @@ export default function DashboardPage() {
                 {activeOrganization?.name}
               </h1>
               <p className="mt-1 text-sm text-plum-soft">
-                Real-time customer records, measurement profiles, and tailoring orders.
+                Manage your customers, jobs, orders, and payments in one place.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
@@ -82,23 +82,21 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Non-blocking "Continue Later" Profile & Storefront Setup Checklist */}
+        {/* Simple Profile Setup Checklist */}
         {activeOrganization && (!hasLocationPinned || !isKycComplete) && (
           <Card className="border-brand-200 bg-white">
             <CardContent className="space-y-4 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-brand-700">
-                    Finish at Your Own Pace
-                  </div>
-                  <h2 className="mt-0.5 text-base font-extrabold text-plum">
-                    Your workspace is active — complete public storefront setup whenever you&apos;re ready
-                  </h2>
-                  <p className="text-xs text-ink-soft">
-                    You can already manage customers, measurements, and orders right now. Complete
-                    these optional steps anytime to appear in neighborhood searches and unlock Escrow payouts:
-                  </p>
+              <div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-brand-700">
+                  Account Setup
                 </div>
+                <h2 className="mt-0.5 text-base font-extrabold text-plum">
+                  Complete your profile to go live
+                </h2>
+                <p className="text-xs text-ink-soft">
+                  Finish these steps so customers near you can find your business and pay you
+                  through escrow.
+                </p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -118,19 +116,19 @@ export default function DashboardPage() {
                     <div>
                       <div className="text-xs font-bold text-plum">
                         {hasLocationPinned
-                          ? `Workshop Location Pinned (${activeOrganization.ward_name || activeOrganization.lga_name || activeOrganization.state_name})`
-                          : "1. Pin your workshop neighborhood"}
+                          ? `Location set (${activeOrganization.ward_name || activeOrganization.lga_name || activeOrganization.state_name})`
+                          : "Add your business location"}
                       </div>
                       <p className="mt-0.5 text-[11px] text-ink-soft">
                         {hasLocationPinned
-                          ? "Nearby clients in your area can match with your location."
-                          : "Add your State, LGA, and neighborhood so nearby clients can find you."}
+                          ? "Customers in your area can find your business."
+                          : "Select your State, LGA, and area so nearby customers can find you."}
                       </p>
                     </div>
                   </div>
                   <Link href="/settings" className="shrink-0">
                     <Button size="sm" variant={hasLocationPinned ? "ghost" : "outline"}>
-                      {hasLocationPinned ? "Edit" : "Pin location"}
+                      {hasLocationPinned ? "Edit" : "Add location"}
                     </Button>
                   </Link>
                 </div>
@@ -153,27 +151,19 @@ export default function DashboardPage() {
                     <div>
                       <div className="text-xs font-bold text-plum">
                         {isKycComplete
-                          ? "2. Identity & Storefront Verified"
-                          : kycStatus === "pending_review"
-                            ? "2. KYC Submitted (Under Review)"
-                            : "2. Verify NIN / CAC & Payout Bank"}
+                          ? "Verification approved"
+                          : "Add bank details & ID document"}
                       </div>
                       <p className="mt-0.5 text-[11px] text-ink-soft">
                         {isKycComplete
-                          ? "Your public storefront and escrow badge are live."
-                          : kycStatus === "pending_review"
-                            ? "Upload supporting ID documents if you haven't yet to speed up approval."
-                            : "Complete verification whenever you are ready to publish your public storefront."}
+                          ? "Your public profile and escrow payments are active."
+                          : "Add your bank account for payments and upload your ID slip for approval."}
                       </p>
                     </div>
                   </div>
                   <Link href="/verification" className="shrink-0">
                     <Button size="sm" variant={isKycComplete ? "ghost" : "primary"}>
-                      {isKycComplete
-                        ? "View"
-                        : kycStatus === "pending_review"
-                          ? "Documents"
-                          : "Verify now"}
+                      {isKycComplete ? "View" : "Open"}
                     </Button>
                   </Link>
                 </div>

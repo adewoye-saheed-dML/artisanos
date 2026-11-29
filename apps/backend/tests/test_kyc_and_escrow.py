@@ -21,8 +21,7 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
     pu = PollingUnit.objects.get(pu_code="LA/11/01/001")
     pub = APIClient()
 
-    # 1. Artisan can sign up peacefully without NIN at initial registration;
-    #    workspace is created as 'unsubmitted' and storefront stays unpublished until KYC is completed later.
+    # 1. Missing NIN rejected on artisan registration
     no_nin = pub.post(
         reverse("auth-register"),
         {
@@ -32,31 +31,29 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
             "phone": "+2348011112222",
             "organization_name": "Unverified Electric",
             "organization_category": "electrician",
+            "skills": ["House Wiring"],
         },
         format="json",
     )
-    assert no_nin.status_code == 201
-    unverified_org = no_nin.data["user"]["memberships"][0]["organization"]
-    assert unverified_org["verification_status"] == "unsubmitted"
-    assert unverified_org["is_verified"] is False
-    assert pub.get(reverse("public-storefront-detail", args=[unverified_org["slug"]])).status_code == 404
+    assert no_nin.status_code == 400
+    assert "nin" in no_nin.data
 
-    # 1b. If NIN is supplied at signup, an invalid NIN format is still strictly rejected
-    bad_nin = pub.post(
+    # 1b. Missing skills/services rejected on artisan registration
+    no_skills = pub.post(
         reverse("auth-register"),
         {
-            "email": "badnin@test.ng",
+            "email": "noskills@test.ng",
             "password": "StrongPassword123!",
-            "full_name": "Bad NIN Artisan",
+            "full_name": "No Skills Artisan",
             "phone": "+2348011112229",
-            "organization_name": "Bad NIN Electric",
+            "organization_name": "Empty Skills Electric",
             "organization_category": "electrician",
-            "nin": "12345",
+            "nin": "71234567890",
         },
         format="json",
     )
-    assert bad_nin.status_code == 400
-    assert "nin" in bad_nin.data
+    assert no_skills.status_code == 400
+    assert "skills" in no_skills.data
 
     # 2. Invalid CAC format rejected
     bad_cac = pub.post(
@@ -68,6 +65,7 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
             "phone": "+2348011112223",
             "organization_name": "Bad CAC Works",
             "organization_category": "electrician",
+            "skills": ["House Wiring"],
             "nin": "71234567890",
             "cac_number": "INVALID99",
         },
@@ -76,7 +74,7 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
     assert bad_cac.status_code == 400
     assert "cac_number" in bad_cac.data
 
-    # 3. Valid NIN + CAC succeeds, creates pending_review KYC, and keeps storefront UNPUBLISHED
+    # 3. Artisan signs up with NIN + skills (without bank details), then adds bank details after signup
     reg = pub.post(
         reverse("auth-register"),
         {
@@ -86,15 +84,10 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
             "phone": "+2348011112224",
             "organization_name": "Chidi Verified Solar",
             "organization_category": "electrician",
+            "skills": ["Solar Installation", "House Wiring"],
             "polling_unit": str(pu.id),
             "nin": "71234567890",
             "cac_number": "RC1234567",
-            "cac_business_name": "Chidi Verified Solar Ltd",
-            "guarantor_name": "Mrs. Ngozi Okafor",
-            "guarantor_phone": "+2348099991111",
-            "bank_name": "Zenith Bank",
-            "bank_account_number": "1012345678",
-            "bank_account_name": "Chidi Verified Solar Ltd",
         },
         format="json",
     )
@@ -104,6 +97,7 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
     org_slug = org_data["slug"]
     assert org_data["verification_status"] == "pending_review"
     assert org_data["is_verified"] is False
+    assert org_data["skills"] == ["Solar Installation", "House Wiring"]
 
     # Storefront is hidden from public until KYC approved
     assert pub.get(reverse("public-storefront-detail", args=[org_slug])).status_code == 404
@@ -120,6 +114,33 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
         **hdr,
     )
     assert publish_attempt.status_code == 403
+
+    # NIN is constant: attempting to change NIN after registration must be rejected
+    change_nin = art_client.post(
+        reverse("organization-verification", args=[org_id]),
+        {"nin": "99999999999"},
+        format="json",
+    )
+    assert change_nin.status_code == 400
+    assert "nin" in change_nin.data
+
+    # Artisan adds payout bank details after signup without altering their locked NIN
+    bank_update = art_client.post(
+        reverse("organization-verification", args=[org_id]),
+        {
+            "cac_number": "RC1234567",
+            "cac_business_name": "Chidi Verified Solar Ltd",
+            "guarantor_name": "Mrs. Ngozi Okafor",
+            "guarantor_phone": "+2348099991111",
+            "bank_name": "Zenith Bank",
+            "bank_account_number": "1012345678",
+            "bank_account_name": "Chidi Verified Solar Ltd",
+        },
+        format="json",
+    )
+    assert bank_update.status_code == 200
+    assert bank_update.data["verification"]["bank_name"] == "Zenith Bank"
+    assert bank_update.data["verification"]["nin_masked"] == "*******7890"
 
     # Artisan uploads NIN Slip PDF document
     fake_pdf = SimpleUploadedFile("nin_slip.pdf", b"%PDF-1.4 fake nin slip", content_type="application/pdf")
@@ -174,6 +195,7 @@ def test_strict_artisan_kyc_nin_cac_document_upload_admin_approval_and_scammer_n
             "phone": "+2348011119999",
             "organization_name": "New Fake Brand",
             "organization_category": "electrician",
+            "skills": ["House Wiring"],
             "nin": "71234567890",
         },
         format="json",
@@ -206,6 +228,7 @@ def test_customer_escrow_full_lifecycle_pin_protection_dispute_and_paystack_webh
             "phone": "+2348020001111",
             "organization_name": "Sodiq Verified Plumbing",
             "organization_category": "plumber",
+            "skills": ["Pipe Fitting", "Leak Repair"],
             "polling_unit": str(pu.id),
             "nin": "81234567890",
             "cac_number": "BN3344556",

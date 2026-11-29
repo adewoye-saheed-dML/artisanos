@@ -62,7 +62,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const [orgName, setOrgName] = useState("");
   const [orgCategory, setOrgCategory] = useState("tailor");
-  const [orgCurrency, setOrgCurrency] = useState("NGN");
+  const [orgSkills, setOrgSkills] = useState("");
+  const [orgNin, setOrgNin] = useState("");
   const [orgError, setOrgError] = useState("");
   const [creatingOrg, setCreatingOrg] = useState(false);
 
@@ -113,10 +114,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="mezer-hero-bg flex min-h-screen items-center justify-center p-4">
         <Card className="w-full max-w-md rounded-mezer-lg">
           <CardHeader>
-            <div className="mezer-eyebrow mb-1">Workspace Onboarding</div>
-            <h1 className="text-xl font-bold text-plum">Create your artisan workspace</h1>
+            <div className="mezer-eyebrow mb-1">Business Setup</div>
+            <h1 className="text-xl font-bold text-plum">Register your business</h1>
             <p className="mt-1 text-sm text-ink-soft">
-              Every customer, measurement profile, and order is isolated to your workspace.
+              Enter your business details below to open your artisan dashboard.
             </p>
           </CardHeader>
           <CardContent>
@@ -125,20 +126,42 @@ export function AppShell({ children }: { children: ReactNode }) {
               onSubmit={async (e) => {
                 e.preventDefault();
                 setOrgError("");
+                const skills = orgSkills
+                  .split(",")
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+                const cleanNin = orgNin.replace(/[\s-]+/g, "");
+                if (skills.length === 0) {
+                  setOrgError("Enter at least one skill or service you offer.");
+                  return;
+                }
+                if (!/^\d{11}$/.test(cleanNin)) {
+                  setOrgError("Enter a valid 11-digit NIN.");
+                  return;
+                }
                 setCreatingOrg(true);
                 try {
-                  await apiRequest("/organizations/", {
+                  const org = await apiRequest<{ id: string }>("/organizations/", {
                     method: "POST",
                     skipOrgHeader: true,
                     body: JSON.stringify({
                       name: orgName,
                       category: orgCategory,
-                      currency: orgCurrency,
+                      skills,
+                      currency: "NGN",
+                    }),
+                  });
+                  await apiRequest(`/organizations/${org.id}/verification/`, {
+                    method: "POST",
+                    skipOrgHeader: true,
+                    body: JSON.stringify({
+                      nin: cleanNin,
+                      government_id_type: "nin_slip",
                     }),
                   });
                   await refreshUser();
                 } catch (err) {
-                  setOrgError(err instanceof Error ? err.message : "Could not create workspace.");
+                  setOrgError(err instanceof Error ? err.message : "Could not create business.");
                 } finally {
                   setCreatingOrg(false);
                 }
@@ -150,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
               )}
               <div>
-                <Label htmlFor="onboard-name">Business name</Label>
+                <Label htmlFor="onboard-name">Business or workshop name</Label>
                 <Input
                   id="onboard-name"
                   required
@@ -159,39 +182,52 @@ export function AppShell({ children }: { children: ReactNode }) {
                   placeholder="e.g. Savile Lagos Bespoke"
                 />
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="onboard-category">Category</Label>
-                  <Select
-                    id="onboard-category"
-                    value={orgCategory}
-                    onChange={(e) => setOrgCategory(e.target.value)}
-                  >
-                    {ARTISAN_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="onboard-currency">Currency</Label>
-                  <Input
-                    id="onboard-currency"
-                    maxLength={3}
-                    value={orgCurrency}
-                    onChange={(e) => setOrgCurrency(e.target.value.toUpperCase())}
-                  />
-                </div>
+              <div>
+                <Label htmlFor="onboard-category">Trade or craft</Label>
+                <Select
+                  id="onboard-category"
+                  value={orgCategory}
+                  onChange={(e) => setOrgCategory(e.target.value)}
+                >
+                  {ARTISAN_CATEGORIES.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="onboard-skills">Skills and services</Label>
+                <Input
+                  id="onboard-skills"
+                  required
+                  value={orgSkills}
+                  onChange={(e) => setOrgSkills(e.target.value)}
+                  placeholder="e.g. Suits, Native wear, Alterations"
+                />
+              </div>
+              <div>
+                <Label htmlFor="onboard-nin">11-digit NIN</Label>
+                <Input
+                  id="onboard-nin"
+                  required
+                  maxLength={14}
+                  value={orgNin}
+                  onChange={(e) => setOrgNin(e.target.value)}
+                  placeholder="12345678901"
+                />
+                <p className="mt-1 text-[11px] text-ink-faint">
+                  Your NIN cannot be changed later.
+                </p>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Link href="/marketplace" className="w-full sm:w-auto">
                   <Button type="button" variant="outline" className="w-full">
-                    Back to Marketplace
+                    Back
                   </Button>
                 </Link>
                 <Button type="submit" className="w-full sm:flex-1" disabled={creatingOrg}>
-                  {creatingOrg ? "Creating workspace..." : "Create workspace"}
+                  {creatingOrg ? "Please wait..." : "Continue"}
                 </Button>
               </div>
             </form>

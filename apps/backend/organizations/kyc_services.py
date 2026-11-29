@@ -81,7 +81,16 @@ def submit_artisan_kyc(
     """
     existing = ArtisanVerification.objects.filter(organization=organization).first()
 
-    if nin.strip():
+    if existing and existing.nin_hash:
+        if nin.strip():
+            cleaned_nin = normalize_and_validate_nin(nin)
+            if hash_nin(cleaned_nin) != existing.nin_hash:
+                raise exceptions.ValidationError(
+                    {"nin": "Your NIN cannot be changed once registered."}
+                )
+        nin_digest = existing.nin_hash
+        nin_last4 = existing.nin_last4
+    elif nin.strip():
         cleaned_nin = normalize_and_validate_nin(nin)
         nin_digest = hash_nin(cleaned_nin)
         nin_last4 = cleaned_nin[-4:]
@@ -96,9 +105,6 @@ def submit_artisan_kyc(
             raise exceptions.ValidationError(
                 {"nin": "This NIN is associated with a suspended account and cannot be registered."}
             )
-    elif existing:
-        nin_digest = existing.nin_hash
-        nin_last4 = existing.nin_last4
     else:
         raise exceptions.ValidationError(
             {"nin": "A valid 11-digit Nigerian NIN is required for artisan verification."}

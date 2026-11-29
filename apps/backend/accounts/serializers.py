@@ -18,6 +18,7 @@ from organizations.kyc_services import (
 from organizations.models import ArtisanVerification, Membership, Organization
 from organizations.serializers import MembershipSummarySerializer
 from organizations.services import (
+    clean_skills_list,
     create_organization_with_owner,
     resolve_nigerian_location_hierarchy,
 )
@@ -147,11 +148,20 @@ class RegisterSerializer(serializers.Serializer):
     def validate(self, attrs):
         org_name = (attrs.get("organization_name") or "").strip()
         if org_name:
-            # NIN, CAC, and bank account are optional at initial signup so artisans can onboard peacefully
-            # and complete KYC verification later from their workspace. If provided, validate strictly.
             nin = (attrs.get("nin") or "").strip()
-            if nin:
-                attrs["nin"] = normalize_and_validate_nin(nin)
+            if not nin:
+                raise serializers.ValidationError(
+                    {"nin": "Enter a valid 11-digit Nigerian NIN to sign up as an artisan."}
+                )
+            attrs["nin"] = normalize_and_validate_nin(nin)
+
+            cleaned_skills = clean_skills_list(attrs.get("skills") or [])
+            if not cleaned_skills:
+                raise serializers.ValidationError(
+                    {"skills": "Enter at least one skill or service you offer."}
+                )
+            attrs["skills"] = cleaned_skills
+
             if attrs.get("cac_number"):
                 attrs["cac_number"] = normalize_and_validate_cac(attrs["cac_number"])
             if attrs.get("bank_account_number"):
@@ -284,27 +294,19 @@ class RegisterSerializer(serializers.Serializer):
                 email=user.email,
                 phone=user.phone,
             )
-            if nin:
-                # Submit strict KYC dossier when provided at signup — storefront stays unpublished until verified!
-                submit_artisan_kyc(
-                    organization=org,
-                    submitted_by=user,
-                    nin=nin,
-                    government_id_type=government_id_type,
-                    cac_number=cac_number,
-                    cac_business_name=cac_business_name,
-                    guarantor_name=guarantor_name,
-                    guarantor_phone=guarantor_phone,
-                    bank_name=bank_name,
-                    bank_account_number=bank_account_number,
-                    bank_account_name=bank_account_name,
-                )
-            else:
-                # Ensure storefront is created in unpublished state until the artisan completes KYC later
-                sf = get_or_create_storefront(org)
-                if sf.is_published:
-                    sf.is_published = False
-                    sf.save(update_fields=["is_published", "updated_at"])
+            submit_artisan_kyc(
+                organization=org,
+                submitted_by=user,
+                nin=nin,
+                government_id_type=government_id_type,
+                cac_number=cac_number,
+                cac_business_name=cac_business_name,
+                guarantor_name=guarantor_name,
+                guarantor_phone=guarantor_phone,
+                bank_name=bank_name,
+                bank_account_number=bank_account_number,
+                bank_account_name=bank_account_name,
+            )
 
         return user
 

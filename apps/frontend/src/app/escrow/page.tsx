@@ -35,30 +35,30 @@ import type { EscrowFundResponse, EscrowTransaction } from "@/types/api";
 const ESCROW_STEPS = [
   {
     step: "01",
-    title: "Agree on Scope & Amount",
+    title: "Agree on the Job & Price",
     description:
-      "Choose any verified artisan on the Marketplace, agree on the job details or item price, and open an Escrow contract.",
+      "Pick a verified artisan on the Marketplace, agree on the work or item price, and start an escrow job.",
     icon: BadgeCheck,
   },
   {
     step: "02",
-    title: "Fund Protected Escrow",
+    title: "Pay into Safe Escrow",
     description:
-      "Pay securely into ArtisanOS Escrow. Your money is locked safely while you receive a private 6-digit Completion PIN.",
+      "Make your payment into escrow. Your money is kept safe while you get a private 6-digit PIN.",
     icon: Lock,
   },
   {
     step: "03",
-    title: "Artisan Completes the Job",
+    title: "Artisan Does the Work",
     description:
-      "Seeing that funds are secured, the artisan performs the work or delivers your custom order and marks it ready for inspection.",
+      "Once payment is confirmed, the artisan completes your job or order and marks it done.",
     icon: Wrench,
   },
   {
     step: "04",
-    title: "Inspect & Release with PIN",
+    title: "Check Work & Release Money",
     description:
-      "Once satisfied, enter your 6-digit Completion PIN to release payout instantly — or freeze funds if there is an issue.",
+      "When you are happy with the work, enter your 6-digit PIN to pay the artisan, or report an issue.",
     icon: KeyRound,
   },
 ];
@@ -226,33 +226,32 @@ function PublicEscrowOverview() {
             <CardHeader>
               <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-800">
                 <UserCheck className="h-3.5 w-3.5" />
-                For Clients &amp; Patrons
+                For Customers
               </div>
               <h3 className="pt-2 text-xl font-extrabold text-plum">
-                Never lose money to uncompleted work
+                Pay only when the job is completed
               </h3>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-ink-soft">
               <div className="flex items-start gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>
-                  <strong className="text-plum">Verified Artisans Only:</strong> Escrow contracts
-                  are enabled exclusively for artisans whose NIN/CAC identity has been approved.
+                  <strong className="text-plum">Verified Artisans:</strong> Escrow is available for
+                  artisans whose identity has been checked and approved.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
                 <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>
-                  <strong className="text-plum">You Hold the Release Key:</strong> Funds stay locked
-                  until you inspect the job and submit your 6-digit Completion PIN.
+                  <strong className="text-plum">You Control the Payment:</strong> Money stays safe
+                  until you check the finished job and enter your 6-digit PIN.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
                 <Scale className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>
-                  <strong className="text-plum">Dispute &amp; Refund Protection:</strong> If an
-                  artisan fails to show up or deliver as agreed, freeze the escrow in one click for
-                  Platform Admin refund review.
+                  <strong className="text-plum">Easy Dispute Support:</strong> If the job is not
+                  done as agreed, you can pause payment so our team can review and refund you.
                 </span>
               </div>
             </CardContent>
@@ -262,35 +261,32 @@ function PublicEscrowOverview() {
             <CardHeader>
               <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-blush px-3 py-1 text-xs font-extrabold text-brand-700">
                 <Store className="h-3.5 w-3.5" />
-                For Artisans &amp; Workshops
+                For Artisans
               </div>
               <h3 className="pt-2 text-xl font-extrabold text-plum">
-                Work for serious, pre-funded clients
+                Be sure the customer&apos;s money is ready
               </h3>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-ink-soft">
               <div className="flex items-start gap-2.5">
                 <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
                 <span>
-                  <strong className="text-plum">Guaranteed Job Funds Upfront:</strong> Know the
-                  client&apos;s payment is already deposited and verified before travelling to site
-                  or cutting materials.
+                  <strong className="text-plum">Payment Confirmed Before Work:</strong> You can see
+                  that the customer has already paid into escrow before you start the job.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
                 <span>
-                  <strong className="text-plum">Sign Up Now, Verify Anytime:</strong> Create your
-                  artisan workspace in seconds and complete NIN/CAC verification whenever you are
-                  ready to accept Escrow jobs.
+                  <strong className="text-plum">Direct Bank Payout:</strong> Once the customer
+                  confirms the work is done, your payment is released straight to your account.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
                 <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
                 <span>
-                  <strong className="text-plum">Audited Ledger &amp; Fast Settlement:</strong> Every
-                  funding, completion note, and payout release is recorded transparently on your
-                  dashboard.
+                  <strong className="text-plum">Clear Payment Records:</strong> Track all your jobs
+                  and completed payments in one place on your dashboard.
                 </span>
               </div>
             </CardContent>

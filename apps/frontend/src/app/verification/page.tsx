@@ -145,14 +145,14 @@ export default function VerificationPage() {
             <div>
               <div className="mezer-eyebrow-light">
                 <ShieldCheck className="h-3.5 w-3.5 text-brand-300" />
-                Anti-Scam Artisan KYC · NIN &amp; CAC
+                Account Verification
               </div>
               <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-white">
-                Identity &amp; Business Verification
+                Verification &amp; Payout Bank
               </h1>
               <p className="mt-1 max-w-2xl text-xs text-plum-soft">
-                Verified artisans earn the public NIN/CAC trust badge, appear in nearby local
-                searches, and can accept Escrow-protected customer jobs.
+                Add your bank account and upload your ID so we can verify your business and send
+                your payments.
               </p>
             </div>
             <StatusBadge status={status} className="px-4 py-1 text-xs" />
@@ -164,11 +164,11 @@ export default function VerificationPage() {
           <div className="flex items-start gap-3 rounded-mezer-sm border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
             <div>
-              <div className="font-bold">Verified &amp; Live on the Nigerian Marketplace</div>
+              <div className="font-bold">Account Verified</div>
               <p className="mt-0.5 text-xs text-emerald-800">
                 Your identity (NIN {kyc?.nin_masked}
-                {kyc?.cac_number ? ` · CAC ${kyc.cac_number}` : ""}) is approved. Customers in your
-                neighborhood can discover your storefront and fund Escrow jobs with you.
+                {kyc?.cac_number ? ` · CAC ${kyc.cac_number}` : ""}) is approved. Customers can now
+                find your storefront and pay you through escrow.
               </p>
             </div>
           </div>
@@ -178,10 +178,10 @@ export default function VerificationPage() {
           <div className="flex items-start gap-3 rounded-mezer-sm border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
             <div>
-              <div className="font-bold">KYC Under Platform Review</div>
+              <div className="font-bold">Verification Under Review</div>
               <p className="mt-0.5 text-xs text-amber-800">
-                Upload your NIN slip, CAC certificate (if applicable), and proof of workshop address
-                below so our verification team can approve and publish your storefront.
+                Add your payout bank account and upload your ID slip below so our team can approve
+                your storefront.
               </p>
             </div>
           </div>
@@ -191,9 +191,9 @@ export default function VerificationPage() {
           <div className="flex items-start gap-3 rounded-mezer-sm border border-red-200 bg-red-50 p-4 text-sm text-red-900">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
             <div>
-              <div className="font-bold">Verification Rejected — Action Required</div>
+              <div className="font-bold">Verification Needs Attention</div>
               <p className="mt-0.5 text-xs text-red-800">
-                Reason: {kyc?.rejection_reason || "Please review your submitted NIN/CAC details and re-upload clear documents."}
+                Reason: {kyc?.rejection_reason || "Please check your details and upload clear ID documents."}
               </p>
             </div>
           </div>
@@ -203,11 +203,11 @@ export default function VerificationPage() {
           {/* KYC Identity & Payout Bank Form */}
           <Card>
             <CardHeader>
-              <h2 className="text-base font-bold text-plum">NIN, CAC &amp; Payout Details</h2>
+              <h2 className="text-base font-bold text-plum">Identity &amp; Bank Details</h2>
               <p className="text-xs text-ink-faint">
                 {kyc?.nin_masked
-                  ? `Saved NIN: ${kyc.nin_masked} (re-enter only if updating)`
-                  : "An exact 11-digit Nigerian NIN is mandatory."}
+                  ? "Your NIN is permanently linked to your account. You can update your bank or CAC details anytime."
+                  : "Enter your 11-digit NIN and bank details below."}
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -225,16 +225,26 @@ export default function VerificationPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="kyc-nin">
-                    11-digit NIN {kyc?.nin_masked ? `(Current: ${kyc.nin_masked})` : "(Required)"}
+                    {kyc?.nin_masked ? "11-digit NIN (Locked)" : "11-digit NIN"}
                   </Label>
-                  <Input
-                    id="kyc-nin"
-                    maxLength={14}
-                    disabled={!canManage}
-                    placeholder={kyc?.nin_masked ? "Leave blank to keep existing" : "12345678901"}
-                    value={nin}
-                    onChange={(e) => setNin(e.target.value)}
-                  />
+                  {kyc?.nin_masked ? (
+                    <Input
+                      id="kyc-nin"
+                      disabled
+                      readOnly
+                      className="bg-surface font-mono"
+                      value={kyc.nin_masked}
+                    />
+                  ) : (
+                    <Input
+                      id="kyc-nin"
+                      maxLength={14}
+                      disabled={!canManage}
+                      placeholder="12345678901"
+                      value={nin}
+                      onChange={(e) => setNin(e.target.value)}
+                    />
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="kyc-id-type">Government ID type</Label>
@@ -297,7 +307,7 @@ export default function VerificationPage() {
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <Label htmlFor="kyc-bank">Escrow Payout Bank</Label>
+                  <Label htmlFor="kyc-bank">Bank name</Label>
                   <Input
                     id="kyc-bank"
                     disabled={!canManage}
@@ -307,17 +317,18 @@ export default function VerificationPage() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="kyc-nuban">10-digit NUBAN</Label>
+                  <Label htmlFor="kyc-nuban">10-digit account number</Label>
                   <Input
                     id="kyc-nuban"
                     disabled={!canManage}
                     maxLength={10}
+                    placeholder="0123456789"
                     value={bankAccountNumber}
                     onChange={(e) => setBankAccountNumber(e.target.value)}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="kyc-acct-name">Account Name</Label>
+                  <Label htmlFor="kyc-acct-name">Account name</Label>
                   <Input
                     id="kyc-acct-name"
                     disabled={!canManage}
@@ -334,7 +345,7 @@ export default function VerificationPage() {
                     onClick={() => submitKycMutation.mutate()}
                     disabled={submitKycMutation.isPending}
                   >
-                    {submitKycMutation.isPending ? "Submitting..." : "Save & submit for review"}
+                    {submitKycMutation.isPending ? "Saving..." : "Save details"}
                   </Button>
                 </div>
               )}
@@ -344,10 +355,10 @@ export default function VerificationPage() {
           {/* Supporting Verification Documents Upload */}
           <Card>
             <CardHeader>
-              <h2 className="text-base font-bold text-plum">Supporting Documents (Anti-Scam Proof)</h2>
+              <h2 className="text-base font-bold text-plum">Upload ID &amp; Documents</h2>
               <p className="text-xs text-ink-faint">
-                Upload clear photos or PDFs (max 5 MB). Stored privately and visible only to you and
-                Platform Admin reviewers.
+                Upload clear photos or PDFs (max 5 MB). Only you and our review team can view your
+                documents.
               </p>
             </CardHeader>
             <CardContent className="space-y-4">

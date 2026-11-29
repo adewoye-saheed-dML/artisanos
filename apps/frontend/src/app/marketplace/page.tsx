@@ -134,7 +134,7 @@ function MarketplaceContent() {
       }),
     onSuccess: async () => {
       await refreshUser();
-      setSavedLocationNotice("Your default neighborhood has been saved to your account.");
+      setSavedLocationNotice("Default location saved.");
     },
   });
 
@@ -420,10 +420,8 @@ function MarketplaceContent() {
                     <span className="text-ink-soft">
                       {savedLocationNotice ? (
                         <span className="font-semibold text-emerald-700">{savedLocationNotice}</span>
-                      ) : !user.ward && !user.lga && !user.state ? (
-                        "Signed up quickly without a location? Save this area as your default neighborhood."
                       ) : (
-                        "Want to update your account's saved neighborhood to this selection?"
+                        "Save this location as your default area."
                       )}
                     </span>
                     <Button
@@ -435,7 +433,7 @@ function MarketplaceContent() {
                     >
                       {saveUserDefaultLocationMutation.isPending
                         ? "Saving..."
-                        : "Save as my default area"}
+                        : "Save location"}
                     </Button>
                   </div>
                 )}

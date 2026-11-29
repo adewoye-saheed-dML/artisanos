@@ -125,10 +125,10 @@ export default function LoginPage() {
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-brand">
             <Wrench className="h-5 w-5" />
           </div>
-          <div className="mezer-eyebrow justify-center">Artisans &amp; Clients</div>
+          <div className="mezer-eyebrow justify-center">Welcome Back</div>
           <h1 className="text-2xl font-extrabold tracking-tight text-plum">Sign in to ArtisanOS</h1>
           <p className="text-sm text-ink-soft">
-            Hire nearby artisans, manage protected escrow jobs, or run your workshop.
+            Sign in to find artisans, track your jobs, or manage your business.
           </p>
         </CardHeader>
         <CardContent>
