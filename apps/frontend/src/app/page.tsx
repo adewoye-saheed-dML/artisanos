@@ -319,7 +319,7 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="mezer-hero-bg relative overflow-hidden pb-14 pt-8 sm:pb-22 sm:pt-14">
+      <section className="mezer-hero-bg relative overflow-hidden pb-16 pt-8 sm:pb-24 sm:pt-14">
         <div
           aria-hidden="true"
           className="mezer-hero-glow pointer-events-none absolute -right-24 -top-24 h-[520px] w-[520px] rounded-full"
@@ -574,7 +574,7 @@ export default function HomePage() {
       <HowItWorksFlow />
 
       {/* Trust & Protection Section */}
-      <section id="trust" className="border-y border-line-soft bg-surface py-18 sm:py-22">
+      <section id="trust" className="border-y border-line-soft bg-surface py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5">
           <div className="mx-auto max-w-2xl text-center">
             <div className="mezer-eyebrow justify-center">

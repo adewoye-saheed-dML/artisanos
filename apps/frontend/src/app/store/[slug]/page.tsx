@@ -209,8 +209,8 @@ export default function PublicStorefrontPage() {
               )}
               <Button size="sm" className="px-3 sm:px-4" onClick={() => openCalloutModal(null)}>
                 <Briefcase className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Call for work</span>
-                <span className="sm:hidden">Book</span>
+                <span className="hidden sm:inline">Request job</span>
+                <span className="sm:hidden">Request</span>
               </Button>
             </div>
           )}
@@ -379,7 +379,7 @@ export default function PublicStorefrontPage() {
                       className="w-full border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                       onClick={() => openCalloutModal(null)}
                     >
-                      <Briefcase className="h-4 w-4" /> Send Job / Call-Out Request
+                      <Briefcase className="h-4 w-4" /> Request a Job
                     </Button>
                     {sf.is_verified && (
                       <Button

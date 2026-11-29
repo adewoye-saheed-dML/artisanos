@@ -489,7 +489,7 @@ function MarketplaceContent() {
             <Card className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-b-none rounded-t-mezer-lg sm:rounded-mezer-lg">
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div>
-                  <div className="mezer-eyebrow">Call Artisan for Work</div>
+                  <div className="mezer-eyebrow">Request Job</div>
                   <h2 className="mt-1 text-lg font-extrabold text-plum">
                     {calloutTarget.organization_name}
                   </h2>
@@ -509,10 +509,10 @@ function MarketplaceContent() {
                 {calloutSuccess ? (
                   <div className="space-y-3 py-6 text-center">
                     <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-                    <h3 className="text-lg font-bold text-plum">Work Call-Out Sent!</h3>
+                    <h3 className="text-lg font-bold text-plum">Job Request Sent</h3>
                     <p className="text-sm text-ink-soft">
-                      {calloutTarget.organization_name} has received your job request and contact
-                      details. You can also call them directly right now:
+                      {calloutTarget.organization_name} has received your request and contact
+                      details.
                     </p>
                     <div className="flex flex-wrap justify-center gap-2 pt-2">
                       {buildTelHref(calloutTarget.phone) && (
@@ -624,7 +624,7 @@ function MarketplaceContent() {
                         className="w-full sm:w-auto"
                         disabled={calloutMutation.isPending}
                       >
-                        {calloutMutation.isPending ? "Sending..." : "Send work call-out"}
+                        {calloutMutation.isPending ? "Sending..." : "Send request"}
                       </Button>
                     </div>
                   </form>
@@ -799,10 +799,15 @@ function MarketplaceContent() {
                                     .filter(Boolean)
                                     .join(" · ")}
                                 </div>
-                              ) : (
+                              ) : art.lga_name || art.state_name || art.city ? (
                                 <div className="font-semibold">
-                                  {[art.city, art.state_name, art.country].filter(Boolean).join(", ") ||
-                                    "Nigeria"}
+                                  {[art.city || art.lga_name, art.state_name, art.country]
+                                    .filter(Boolean)
+                                    .join(", ")}
+                                </div>
+                              ) : (
+                                <div className="font-medium text-ink-soft">
+                                  Location not set yet · Nigeria
                                 </div>
                               )}
                               {art.landmark && (
@@ -829,72 +834,57 @@ function MarketplaceContent() {
                         )}
                       </CardContent>
 
-                      {/* Action Bar: Call Now, WhatsApp, Book Work, Visit Store */}
+                      {/* Distinct Action Bar: Direct Phone/WhatsApp (only when available), Request Job, View Store */}
                       <div className="space-y-2 border-t border-line-soft px-5 py-3.5">
-                        <div className="grid grid-cols-2 gap-2">
-                          {telHref ? (
-                            <a href={telHref} className="w-full">
-                              <Button size="sm" className="w-full">
-                                <Phone className="h-3.5 w-3.5" /> Call now
-                              </Button>
-                            </a>
-                          ) : (
-                            <Button
-                              size="sm"
-                              className="w-full"
-                              onClick={() => {
-                                setCalloutTarget(art);
-                                setCalloutSuccess(false);
-                                setCalloutError("");
-                              }}
-                            >
-                              <Phone className="h-3.5 w-3.5" /> Call for work
-                            </Button>
-                          )}
+                        {(telHref || waHref) && (
+                          <div
+                            className={`grid gap-2 ${
+                              telHref && waHref ? "grid-cols-2" : "grid-cols-1"
+                            }`}
+                          >
+                            {telHref && (
+                              <a href={telHref} className="w-full">
+                                <Button size="sm" className="w-full">
+                                  <Phone className="h-3.5 w-3.5" /> Call now
+                                </Button>
+                              </a>
+                            )}
+                            {waHref && (
+                              <a
+                                href={waHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full"
+                              >
+                                <Button size="sm" variant="outline" className="w-full">
+                                  <MessageCircle className="h-3.5 w-3.5 text-emerald-700" /> WhatsApp
+                                </Button>
+                              </a>
+                            )}
+                          </div>
+                        )}
 
-                          {waHref ? (
-                            <a
-                              href={waHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-full"
-                            >
-                              <Button size="sm" variant="outline" className="w-full">
-                                <MessageCircle className="h-3.5 w-3.5 text-emerald-700" /> WhatsApp
-                              </Button>
-                            </a>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="w-full"
-                              onClick={() => {
-                                setCalloutTarget(art);
-                                setCalloutSuccess(false);
-                                setCalloutError("");
-                              }}
-                            >
-                              Book work
-                            </Button>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button
+                            size="sm"
+                            variant={telHref || waHref ? "outline" : "primary"}
+                            className="w-full"
                             onClick={() => {
                               setCalloutTarget(art);
                               setCalloutSuccess(false);
                               setCalloutError("");
                             }}
-                            className="text-xs font-bold text-brand-700 hover:underline"
                           >
-                            Request job call-out
-                          </button>
-                          <Link
-                            href={`/store/${art.slug}`}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-plum hover:text-brand-700"
-                          >
-                            Store ({art.published_product_count}) <ArrowRight className="h-3 w-3" />
+                            <Briefcase className="h-3.5 w-3.5" /> Request job
+                          </Button>
+                          <Link href={`/store/${art.slug}`} className="w-full">
+                            <Button size="sm" variant="outline" className="w-full">
+                              View store
+                              {art.published_product_count > 0
+                                ? ` (${art.published_product_count})`
+                                : ""}
+                              <ArrowRight className="h-3 w-3" />
+                            </Button>
                           </Link>
                         </div>
                       </div>
